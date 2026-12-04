@@ -2,7 +2,7 @@
 
 Simulador 3D de direção e estacionamento feito no navegador: câmbio manual, trânsito com IA e uma cidade aberta para dirigir.
 
-**▶️ Jogar online:** LINK_DO_JOGO
+**▶️ Jogar online:** https://igones777.github.io/estaciona-ai/
 
 ## Modos de jogo
 
