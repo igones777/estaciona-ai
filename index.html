@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estaciona Aí!</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; font-family: "Segoe UI", Arial, sans-serif; color: #f5f5f5;
+      background: linear-gradient(160deg, #0f1724 0%, #1e2a3a 55%, #6b4a10 150%); padding: 28px 18px;
+    }
+    .cartao { max-width: 920px; margin: 0 auto; }
+    h1 { font-size: 58px; color: #f2b705; text-shadow: 0 4px 0 #a87f00; text-align: center; }
+    .subtitulo { text-align: center; color: #cfd8e3; font-size: 18px; margin-top: 6px; }
+    .pista { position: relative; height: 54px; margin: 22px 0; background: #3a3f47; border-radius: 10px; overflow: hidden; }
+    .pista::before { content: ""; position: absolute; left: 0; right: 0; top: 25px; height: 4px; background: repeating-linear-gradient(90deg, #fff 0 24px, transparent 24px 48px); opacity: .6; }
+    .carrinho { position: absolute; top: 9px; font-size: 32px; animation: andar 5s linear infinite; }
+    @keyframes andar { from { left: -50px; } to { left: 100%; } }
+
+    .modos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .modo { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 22px; }
+    .modo h2 { font-size: 24px; margin-bottom: 6px; }
+    .modo p { color: #cdd7e3; line-height: 1.5; font-size: 15px; min-height: 92px; }
+    .botao { display: inline-block; margin-top: 14px; padding: 14px 28px; font-size: 20px; font-weight: 800; color: #1b1b1b; background: #f2b705;
+      border: none; border-radius: 14px; box-shadow: 0 6px 0 #a87f00; text-decoration: none; cursor: pointer; font-family: inherit; }
+    .botao:active { transform: translateY(4px); box-shadow: 0 2px 0 #a87f00; }
+    .botao.sec { background: #2a3a52; color: #e8eef6; box-shadow: 0 6px 0 #18233a; font-size: 16px; padding: 11px 18px; }
+
+    h3 { margin: 28px 0 10px; font-size: 20px; color: #f2b705; display: flex; justify-content: space-between; align-items: baseline; }
+    h3 small { color: #cdd7e3; font-size: 14px; font-weight: 400; }
+    .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .fase { display: block; padding: 10px; border-radius: 12px; background: #16233a; color: #e8eef6; text-decoration: none; border: 1px solid rgba(255,255,255,.08); }
+    .fase:hover { border-color: #f2b705; }
+    .fase b { font-size: 13px; color: #8fa0b5; } .fase div { font-size: 14px; font-weight: 700; margin: 3px 0; min-height: 34px; }
+    .fase .est { color: #f2b705; letter-spacing: 2px; } .fase .est i { color: #39465a; font-style: normal; }
+    .fase.trancada { opacity: .45; pointer-events: none; }
+    .controles { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; color: #cdd7e3; font-size: 14px; background: rgba(255,255,255,.05); padding: 14px; border-radius: 14px; }
+    kbd { display: inline-block; min-width: 28px; text-align: center; padding: 2px 7px; border-radius: 6px; background: #e8edf2; color: #1b2430; font-weight: 800; font-size: 13px; box-shadow: 0 2px 0 #8d99a6; font-family: inherit; }
+    .rodape { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+    @media (max-width: 700px) { .modos { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="cartao">
+    <h1>Estaciona Aí!</h1>
+    <p class="subtitulo">Simulador 3D de direção e estacionamento — câmbio manual, trânsito e cidade aberta</p>
+    <div class="pista"><span class="carrinho">🚗</span></div>
+
+    <div class="modos">
+      <section class="modo">
+        <h2>🏙️ Mundo aberto</h2>
+        <p>Dirija livremente por uma cidade com ruas, avenidas, casas com garagem, estacionamentos, shopping e posto.
+          Carros andam sozinhos, param no PARE e respeitam semáforos. Pegue missões de estacionamento e ganhe pontos.</p>
+        <a class="botao" href="jogo.html?modo=mundo">Dirigir na cidade</a>
+      </section>
+      <section class="modo">
+        <h2>🅿️ Modo fases</h2>
+        <p>30 desafios de estacionamento com dificuldade crescente: vagas apertadas, baliza, garagem, prédio,
+          subsolo e centro à noite. Ganhe até 3 estrelas em cada fase para liberar a próxima.</p>
+        <a class="botao" id="bContinuar" href="jogo.html">Continuar fases</a>
+      </section>
+    </div>
+
+    <h3>Fases <small id="totalEstrelas"></small></h3>
+    <div class="grade" id="grade"></div>
+
+    <h3>Controles <small>(dá para trocar em Configurações)</small></h3>
+    <div class="controles" id="controles"></div>
+
+    <div class="rodape">
+      <button class="botao sec" id="bConfig">⚙️ Configurações</button>
+      <a class="botao sec" href="classico.html">Modo clássico 2D</a>
+      <a class="botao sec" href="testes.html">Testes automáticos</a>
+      <button class="botao sec" id="bZerar">Apagar progresso</button>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/config-ui.js"></script>
+  <script src="js/fisica.js"></script>
+  <script src="js/fases.js"></script>
+  <script src="js/progresso.js"></script>
+  <script>
+    (function () {
+      let cfg = Config.carregar();
+      function desenhar() {
+        const p = Progresso.carregar();
+        document.getElementById("totalEstrelas").textContent = "★ " + Progresso.totalEstrelas() + " de " + Fases.total * 3;
+        document.getElementById("bContinuar").href = "jogo.html?fase=" + Math.min(Fases.total, p.liberada);
+        document.getElementById("grade").innerHTML = Fases.lista.map((f) => {
+          const liberada = f.id <= p.liberada, e = p.estrelas[f.id] || 0;
+          return '<a class="fase' + (liberada ? "" : " trancada") + '" href="jogo.html?fase=' + f.id + '">' +
+            "<b>" + (liberada ? "FASE " + f.id : "🔒 FASE " + f.id) + " · " + f.nomeAmbiente + "</b>" +
+            "<div>" + f.nome + "</div>" +
+            '<span class="est">' + "★".repeat(e) + "<i>" + "★".repeat(3 - e) + "</i></span></a>";
+        }).join("");
+        const k = (a) => "<kbd>" + Config.nomeTecla(cfg.teclas[a]) + "</kbd>";
+        document.getElementById("controles").innerHTML =
+          "<span>" + k("acelerar") + " " + k("frear") + "</span><span>Acelerar / frear</span>" +
+          "<span>" + k("esquerda") + " " + k("direita") + "</span><span>Volante</span>" +
+          "<span>" + k("embreagem") + " + " + k("subir") + " / " + k("reduzir") + "</span><span>Segure a embreagem e suba / reduza a marcha; solte para acoplar</span>" +
+          "<span>" + k("embreagem") + " + " + k("re") + " · " + k("estacionar") + "</span><span>Engatar ré (parado) · engatar P</span>" +
+          "<span>" + k("freioMao") + "</span><span>Freio de mão</span>" +
+          "<span>🖱️ Mouse · " + k("camera") + "</span><span>Olhar em volta · trocar câmera (interna, externa, aérea)</span>" +
+          "<span>" + k("missao") + "</span><span>Nova missão (mundo aberto)</span>";
+      }
+      document.getElementById("bConfig").onclick = () => ConfigUI.abrir(cfg, (n) => { cfg = n; desenhar(); });
+      document.getElementById("bZerar").onclick = () => {
+        if (confirm("Apagar todas as estrelas e fases liberadas?")) { Progresso.zerar(); desenhar(); }
+      };
+      desenhar();
+    })();
+  </script>
+</body>
+</html>

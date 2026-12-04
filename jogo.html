@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estaciona Aí! 3D – Simulador</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+    body { font-family: "Segoe UI", Arial, sans-serif; color: #eef2f7; user-select: none; }
+    #palco { position: fixed; inset: 0; }
+    #palco canvas { display: block; }
+
+    /* ---------- HUD: painéis de vidro escuro ---------- */
+    .vidro {
+      position: fixed;
+      background: rgba(10, 16, 26, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .rotulo { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #8fa0b5; }
+
+    /* topo esquerdo: fase e objetivo */
+    #pFase { top: 14px; left: 14px; width: 330px; padding: 12px 14px; }
+    #pFase .linha1 { display: flex; align-items: center; gap: 8px; }
+    .pilula { background: #f2b705; color: #1b1b1b; font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+    .pilula.amb { background: #2a3a52; color: #cfe1ff; }
+    #nomeFase { font-size: 19px; font-weight: 700; margin-top: 6px; }
+    #objetivo { font-size: 13px; color: #d5deea; margin-top: 4px; line-height: 1.35; }
+
+    /* topo centro: tempo, pontos, batidas */
+    #pTempo { top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 22px; padding: 10px 22px; }
+    #pTempo .bloco { text-align: center; }
+    #pTempo .valor { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #tempo.estourou { color: #ff8a3d; }
+    #pontos { color: #f2b705; }
+    #batidas.tem { color: #ff5a5a; }
+
+    /* topo direito: minimapa */
+    #pMapa { top: 14px; right: 14px; padding: 8px; }
+    #minimapa { display: block; width: 240px; height: 240px; border-radius: 8px; }
+    #pMapa .rodape { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: #b9c6d6; }
+    #distVaga { color: #29d3ff; font-weight: 700; }
+
+    /* baixo esquerdo: velocidade, câmbio, freio, volante, dano */
+    #pDirecao { bottom: 14px; left: 14px; width: 360px; padding: 12px 14px; }
+    .velocidade { display: flex; align-items: baseline; gap: 6px; }
+    #vel { font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+    .barraVel { height: 6px; background: #1d2736; border-radius: 3px; margin: 6px 0 10px; overflow: hidden; }
+    #barraRpm { height: 100%; width: 0; background: linear-gradient(90deg, #29d3ff 0%, #f2b705 70%, #ff2b2b 92%); }
+    .linhaCambio { display: flex; align-items: center; gap: 10px; }
+    .marchaGrande { font-size: 44px; font-weight: 900; line-height: 1; min-width: 50px; text-align: center; color: #7dff9a; }
+    .marchaGrande.R { color: #ff5a5a; } .marchaGrande.P { color: #ffb02b; } .marchaGrande.N { color: #29d3ff; }
+    .marchas { display: flex; gap: 4px; padding: 4px; border-radius: 10px; border: 2px solid transparent; transition: border-color 0.15s; }
+    .marchas.liberado { border-color: #29d3ff; box-shadow: 0 0 14px rgba(41, 211, 255, 0.5); }
+    .marcha { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; background: #1d2736; color: #6d7d92; font-size: 16px; font-weight: 800; transition: all 0.15s; }
+    .indicador.embr { background: #0d6f8f; color: #fff; }
+    .indicador.motorOff { background: #c62828; color: #fff; }
+    #infoDirecao { margin-top: 8px; font-size: 13px; color: #cfe1ff; display: grid; gap: 3px; }
+    #infoDirecao .sinal { font-weight: 700; }
+    #infoDirecao .vermelho { color: #ff5a5a; } #infoDirecao .amarelo { color: #ffb02b; } #infoDirecao .verde { color: #2ee66b; } #infoDirecao .pare { color: #ff7a7a; }
+    #dicaMouse { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #9fb0c4; background: rgba(10,16,26,0.55); padding: 4px 10px; border-radius: 8px; pointer-events: none; }
+    .marcha.ativa { background: #ff8c1a; color: #111; transform: scale(1.08); }
+    #volante { width: 54px; height: 54px; transition: transform 0.05s linear; }
+    .estadoCambio { font-size: 12px; color: #8fa0b5; margin-top: 6px; min-height: 16px; }
+    .estadoCambio b { color: #29d3ff; }
+    .tempoModo { height: 3px; background: #29d3ff; width: 0; border-radius: 2px; margin-top: 3px; }
+    .linhaInd { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+    .indicador { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: #1d2736; color: #5d6b7e; }
+    .indicador.ligado { background: #c62828; color: #fff; }
+    .dano { flex: 1; }
+    .barraDano { height: 8px; background: #1d2736; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+    #barraDano { height: 100%; width: 0; background: #2ecc71; transition: width 0.3s, background 0.3s; }
+
+    /* baixo direito: assistente de estacionamento */
+    #pVaga { bottom: 14px; right: 14px; width: 260px; padding: 12px 14px; }
+    .check { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; color: #9fb0c4; }
+    .check .st { font-weight: 800; }
+    .check.ok { color: #e7fff0; } .check.ok .st { color: #2ee66b; }
+    .check.ruim .st { color: #ff5a5a; }
+    .sensores { display: flex; gap: 10px; margin-top: 10px; }
+    .sensor { flex: 1; }
+    .barras { display: flex; gap: 3px; margin-top: 3px; }
+    .barras i { flex: 1; height: 8px; border-radius: 2px; background: #1d2736; }
+    #progressoVaga { height: 6px; background: #2ee66b; width: 0; border-radius: 3px; margin-top: 8px; }
+    #camNome { margin-top: 8px; font-size: 12px; color: #8fa0b5; }
+
+    /* mensagens rápidas */
+    #avisos { position: fixed; bottom: 190px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+    .aviso { background: rgba(10, 16, 26, 0.85); border-left: 4px solid #29d3ff; padding: 8px 16px; border-radius: 8px; font-size: 15px; font-weight: 600; animation: entrar 0.2s ease-out; }
+    .aviso.erro { border-color: #ff5a5a; }
+    .aviso.ok { border-color: #2ee66b; }
+    .aviso.batida { border-color: #ff5a5a; background: rgba(120, 10, 10, 0.85); font-size: 18px; }
+    @keyframes entrar { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+    /* telas (instruções, pausa, resultado) */
+    .tela { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5, 8, 14, 0.72); z-index: 10; }
+    .tela.escondida { display: none; }
+    .caixa { width: min(640px, 92vw); max-height: 92vh; overflow: auto; background: #0f1724; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 18px; padding: 26px 30px; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5); }
+    .caixa h1 { font-size: 30px; margin: 6px 0 4px; }
+    .caixa h2 { font-size: 16px; color: #f2b705; margin: 18px 0 8px; }
+    .caixa p { color: #cdd7e3; line-height: 1.5; }
+    .dicaBox { background: #16233a; border-left: 4px solid #f2b705; padding: 10px 12px; border-radius: 8px; margin-top: 12px; color: #e8eef6; font-size: 14px; }
+    .grade { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; color: #cdd7e3; }
+    kbd { display: inline-block; min-width: 28px; text-align: center; padding: 2px 7px; border-radius: 6px; background: #e8edf2; color: #1b2430; font-weight: 800; font-size: 13px; box-shadow: 0 2px 0 #8d99a6; font-family: inherit; }
+    .criterios { display: grid; gap: 4px; font-size: 14px; color: #cdd7e3; }
+    .botoes { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+    .botao { flex: 1; padding: 13px 18px; font-size: 17px; font-weight: 800; border: none; border-radius: 12px; cursor: pointer; background: #f2b705; color: #1b1b1b; box-shadow: 0 5px 0 #a87f00; font-family: inherit; }
+    .botao:active { transform: translateY(3px); box-shadow: 0 2px 0 #a87f00; }
+    .botao.sec { background: #2a3a52; color: #e8eef6; box-shadow: 0 5px 0 #18233a; }
+    .estrelasGrandes { font-size: 56px; letter-spacing: 6px; text-align: center; margin: 10px 0; }
+    .estrelasGrandes span { color: #39465a; display: inline-block; }
+    .estrelasGrandes span.ganha { color: #f2b705; animation: pulo 0.5s ease-out both; text-shadow: 0 0 18px rgba(242, 183, 5, 0.6); }
+    @keyframes pulo { 0% { transform: scale(0); } 70% { transform: scale(1.3); } 100% { transform: scale(1); } }
+    .tabela { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
+    .tabela td { padding: 6px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    .tabela td:last-child { text-align: right; font-weight: 700; }
+    .total td { font-size: 20px; color: #f2b705; border-bottom: none; }
+    .recorde { text-align: center; color: #2ee66b; font-weight: 800; margin-top: 6px; }
+    #diagnostico { display: none; }
+  </style>
+</head>
+<body>
+  <div id="palco"></div>
+
+  <!-- HUD -->
+  <div id="pFase" class="vidro">
+    <div class="linha1"><span class="pilula" id="numFase">FASE 1/30</span><span class="pilula amb" id="ambiente">Bairro</span></div>
+    <div id="nomeFase">—</div>
+    <div id="objetivo">—</div>
+    <div id="infoDirecao"></div>
+  </div>
+
+  <div id="pTempo" class="vidro">
+    <div class="bloco"><div class="rotulo" id="rotTempo">Tempo</div><div class="valor" id="tempo">0:00.0</div><div class="rotulo" id="meta">meta 1:00</div></div>
+    <div class="bloco"><div class="rotulo">Pontos</div><div class="valor" id="pontos">1000</div></div>
+    <div class="bloco"><div class="rotulo">Batidas</div><div class="valor" id="batidas">0</div></div>
+    <div class="bloco" id="blocoMissoes" style="display:none"><div class="rotulo">Missões</div><div class="valor" id="missoes">0</div></div>
+    <div class="bloco" id="blocoInfra" style="display:none"><div class="rotulo">Infrações</div><div class="valor" id="infracoes">0</div></div>
+  </div>
+
+  <div id="pMapa" class="vidro">
+    <canvas id="minimapa" width="240" height="240"></canvas>
+    <div class="rodape"><span>Minimapa</span><span>vaga a <span id="distVaga">—</span></span></div>
+  </div>
+
+  <div id="pDirecao" class="vidro">
+    <div class="linhaCambio" style="justify-content: space-between;">
+      <div>
+        <div class="velocidade"><span id="vel">0</span><span class="rotulo">km/h</span></div>
+      </div>
+      <div><div class="rotulo" style="text-align:center">Marcha</div><div class="marchaGrande" id="marchaGrande">N</div></div>
+      <svg id="volante" viewBox="-50 -50 100 100" aria-label="volante">
+        <circle r="42" fill="none" stroke="#cfd8e3" stroke-width="9"/>
+        <circle r="10" fill="#cfd8e3"/>
+        <path d="M -42 0 L -10 0 M 10 0 L 42 0 M 0 10 L 0 42" stroke="#cfd8e3" stroke-width="8"/>
+        <circle cx="0" cy="-42" r="6" fill="#f2b705"/>
+      </svg>
+    </div>
+    <div class="rotulo" style="margin-top:6px">Giro do motor: <span id="rpmTxt">850</span> rpm</div>
+    <div class="barraVel"><div id="barraRpm"></div></div>
+    <div class="marchas" id="marchas">
+      <div class="marcha" data-m="P">P</div><div class="marcha" data-m="R">R</div><div class="marcha" data-m="N">N</div>
+      <div class="marcha" data-m="1">1</div><div class="marcha" data-m="2">2</div><div class="marcha" data-m="3">3</div>
+      <div class="marcha" data-m="4">4</div><div class="marcha" data-m="5">5</div><div class="marcha" data-m="6">6</div>
+    </div>
+    <div class="estadoCambio" id="estadoCambio"></div>
+    <div class="linhaInd">
+      <span class="indicador" id="indEmbreagem">EMBREAGEM</span>
+      <span class="indicador" id="indFreio">FREIO DE MÃO</span>
+      <span class="indicador" id="indMotor">MOTOR OK</span>
+    </div>
+    <div class="linhaInd">
+      <div class="dano"><div class="rotulo">Combustível <span id="combTxt">100%</span></div><div class="barraDano"><div id="barraComb"></div></div></div>
+      <div class="dano"><div class="rotulo">Dano <span id="danoTxt">0%</span></div><div class="barraDano"><div id="barraDano"></div></div></div>
+    </div>
+  </div>
+
+  <div id="pVaga" class="vidro">
+    <div class="rotulo" style="margin-bottom:6px">Assistente de estacionamento</div>
+    <div class="check" id="ckDentro"><span>Dentro da vaga</span><span class="st">✗</span></div>
+    <div class="check" id="ckAlinhado"><span>Alinhado</span><span class="st">—</span></div>
+    <div class="check" id="ckParado"><span>Parado</span><span class="st">✗</span></div>
+    <div class="check" id="ckMarcha"><span>Marcha em P</span><span class="st">✗</span></div>
+    <div id="progressoVaga"></div>
+    <div class="sensores">
+      <div class="sensor"><div class="rotulo">Frente <span id="sFrenteTxt"></span></div><div class="barras" id="sFrente"><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="sensor"><div class="rotulo">Trás <span id="sTrasTxt"></span></div><div class="barras" id="sTras"><i></i><i></i><i></i><i></i><i></i></div></div>
+    </div>
+    <div id="camNome">🎥 Câmera interna — C para trocar</div>
+  </div>
+
+  <div id="avisos"></div>
+  <div id="dicaMouse">🖱️ Arraste o mouse (ou clique na tela) para olhar em volta</div>
+
+  <!-- Instruções da fase -->
+  <div id="telaInicio" class="tela">
+    <div class="caixa">
+      <span class="pilula" id="iNum">FASE 1</span> <span class="pilula amb" id="iAmb"></span>
+      <h1 id="iNome"></h1>
+      <p id="iObjetivo"></p>
+      <div class="dicaBox" id="iDica"></div>
+      <h2 id="iCritTit">Como ganhar estrelas</h2>
+      <div class="criterios" id="iCriterios"></div>
+      <h2>Controles</h2>
+      <div class="grade" id="iControles"></div>
+      <div class="botoes">
+        <button class="botao" id="bComecar">Começar (Enter)</button>
+        <button class="botao sec" id="bConfig1">⚙️ Configurações</button>
+        <button class="botao sec" id="bMenu1">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pausa -->
+  <div id="telaPausa" class="tela escondida">
+    <div class="caixa">
+      <h1>Pausado</h1>
+      <p>O cronômetro está parado. Aperte <kbd>Esc</kbd> para continuar.</p>
+      <div class="botoes">
+        <button class="botao" id="bContinuar">Continuar (Enter)</button>
+        <button class="botao sec" id="bReiniciar">Reiniciar</button>
+        <button class="botao sec" id="bConfig2">⚙️ Configurações</button>
+        <button class="botao sec" id="bMenu2">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resultado -->
+  <div id="telaFim" class="tela escondida">
+    <div class="caixa">
+      <h1 id="fTitulo"></h1>
+      <p id="fTexto"></p>
+      <div class="estrelasGrandes" id="fEstrelas"></div>
+      <div id="fRecorde"></div>
+      <table class="tabela" id="fTabela"></table>
+      <div class="botoes" id="fBotoes"></div>
+    </div>
+  </div>
+
+  <pre id="diagnostico"></pre>
+
+  <script src="libs/three.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/config-ui.js"></script>
+  <script src="js/fisica.js"></script>
+  <script src="js/fases.js"></script>
+  <script src="js/rota.js"></script>
+  <script src="js/mundo.js"></script>
+  <script src="js/trafego.js"></script>
+  <script src="js/progresso.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/minimapa.js"></script>
+  <script src="js/cena.js"></script>
+  <script src="js/jogo3d.js"></script>
+</body>
+</html>

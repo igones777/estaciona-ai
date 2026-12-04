@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estaciona Aí! – Modo clássico 2D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #1b2230;
+      color: #f5f5f5;
+    }
+
+    /* Barra de cima: fase, cronômetro e voltar */
+    .painel {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 22px;
+      font-weight: bold;
+    }
+    .painel .etiqueta {
+      background: #2c3e50;
+      padding: 6px 16px;
+      border-radius: 10px;
+    }
+    #tempo { color: #f1c40f; font-variant-numeric: tabular-nums; }
+    .painel a {
+      color: #cfd8e3;
+      font-size: 16px;
+      text-decoration: none;
+    }
+    .painel a:hover { color: #fff; }
+
+    #dica { color: #cfd8e3; font-size: 16px; }
+
+    /* Área do jogo */
+    .area {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Aviso que aparece por cima do jogo (bateu, venceu...) */
+    #aviso {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 15, 25, 0.6);
+      border-radius: 12px;
+    }
+    #aviso.escondido { display: none; }
+    .caixa {
+      background: #ffffff;
+      color: #2c3e50;
+      padding: 28px 40px;
+      border-radius: 18px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+    .caixa h2 { font-size: 36px; margin-bottom: 8px; }
+    .caixa p  { font-size: 18px; margin-bottom: 18px; }
+    .caixa button {
+      padding: 10px 24px;
+      margin: 0 6px;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #f1c40f;
+      color: #2c3e50;
+      box-shadow: 0 4px 0 #b7950b;
+    }
+    .caixa button.secundario { background: #dfe6ec; box-shadow: 0 4px 0 #a9b4bd; }
+    .caixa button.escondido  { display: none; }
+
+    .ajuda { color: #8796a8; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="painel">
+    <span class="etiqueta">Fase <span id="fase">1</span>/3</span>
+    <span class="etiqueta">⏱ <span id="tempo">0:00.0</span></span>
+    <a href="index.html">↩ Início</a>
+  </div>
+
+  <p id="dica"></p>
+
+  <div class="area">
+    <canvas id="tela" width="900" height="600"></canvas>
+
+    <div id="aviso" class="escondido">
+      <div class="caixa">
+        <h2 id="avisoTitulo"></h2>
+        <p id="avisoTexto"></p>
+        <button id="botao1"></button>
+        <button id="botao2" class="secundario"></button>
+      </div>
+    </div>
+  </div>
+
+  <p class="ajuda">↑ acelerar · ↓ frear/ré · ← → virar · R recomeçar</p>
+
+  <script src="classico.js"></script>
+</body>
+</html>
