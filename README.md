@@ -1,5 +1,10 @@
 # 🚗 Estaciona Aí!
 
+## Visão geral do projeto — Igones
+
+Simulador de estacionamento e direção com cidade aberta, trânsito, câmbio manual e desafios de estacionamento.
+
+
 Simulador 3D de direção e estacionamento feito no navegador: câmbio manual, trânsito com IA e uma cidade aberta para dirigir.
 
 **▶️ Jogar online:** https://igones777.github.io/estaciona-ai/
